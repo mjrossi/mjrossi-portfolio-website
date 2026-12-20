@@ -431,7 +431,7 @@ cp .dev.vars.example .dev.vars               # BUTTONDOWN_API_KEY, TURNSTILE_SEC
 
 **Two gotchas account for most smoke failures:**
 
-- **`PUBLIC_TURNSTILE_SITE_KEY` must be exported at build time, every time.** Without it the form never reaches the HTML and four assertions go red about the newsletter form, the Turnstile tag, the external handler, and the follow note. **The bug is build-time env, not the assertions.** Use `MISE_ENV=development mise exec -- npm run build`, or set `PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA` before the build.
+- **`PUBLIC_TURNSTILE_SITE_KEY` must be exported at build time, every time.** Without it the form never reaches the HTML and assertions go red about the newsletter form, the Turnstile tag, the external handler, and the follow note. **The bug is build-time env, not the assertions.** Use `MISE_ENV=development mise exec -- npm run build`, or set `PUBLIC_TURNSTILE_SITE_KEY=1x00000000000000000000AA` before the build.
 - **A previous run left wrangler on port 8788** — `Address already in use`. Fix with `just kill-smoke`. The run *immediately after* a hard kill can fail once on an uncheckpointed D1 WAL; just run it again, and only investigate if it fails twice with no kill in between.
 
 **Exit 75 means `wrangler dev` died mid-run, not that an assertion failed** — the report says so, and everything listed above that line is collateral. Usually a handler returned without reading a request body it was sent; `refuse` in `src/lib/server.ts` **drains** rather than cancels for exactly this reason.

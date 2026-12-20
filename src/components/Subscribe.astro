@@ -30,12 +30,25 @@ if (!siteKey) {
 // The band has no room for the widget, so it runs interaction-only (drawn only
 // if a challenge is needed); the card shows it. Anti-spam is the same either way.
 const turnstileAppearance = variant === 'line' ? 'interaction-only' : 'always';
+
+// The band sits above the post list, so a challenge drawn on page load pushes
+// the list down mid-read. `render=explicit` leaves the widget undrawn until
+// newsletter.js renders it, when the form is first used. The card is below the
+// article, so it renders with the page.
+const turnstileOnUse = variant === 'line';
+const turnstileSrc =
+  'https://challenges.cloudflare.com/turnstile/v0/api.js' +
+  (turnstileOnUse ? '?render=explicit' : '');
 ---
 
 {siteKey && (
   <Fragment>
     {variant === 'line' ? (
-      <aside class="subscribe-line" aria-labelledby="subscribe-msg">
+      <aside
+        class="subscribe-line"
+        aria-labelledby="subscribe-msg"
+        data-turnstile-on-use
+      >
         <p class="msg" id="subscribe-msg">New issues in your inbox — no tracking.</p>
 
         <form id="newsletter-form" novalidate>
@@ -123,7 +136,7 @@ const turnstileAppearance = variant === 'line' ? 'interaction-only' : 'always';
     )}
 
     <!-- A static asset, so it loads externally under `script-src 'self'` with no inlining. -->
-    <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
+    <script is:inline src={turnstileSrc} async defer></script>
     <script type="module" src="/scripts/newsletter.js" is:inline></script>
   </Fragment>
 )}

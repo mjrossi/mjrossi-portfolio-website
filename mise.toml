@@ -1,5 +1,5 @@
 [tools]
-node = "22"
+node = "24"
 "aqua:casey/just" = "1.56.0"
 
 [env]

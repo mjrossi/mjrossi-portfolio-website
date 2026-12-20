@@ -64,7 +64,7 @@ Buttondown → polls /blog/rss.xml → emails new posts
 | `BUTTONDOWN_API_KEY` | Worker runtime (`locals.runtime.env`) | `wrangler secret put BUTTONDOWN_API_KEY` (production). `.dev.vars` (local). Not needed in CI — smoke runs sad paths only. |
 | `TURNSTILE_SECRET_KEY` | Worker runtime (`locals.runtime.env`) | `wrangler secret put TURNSTILE_SECRET_KEY` (production). `.dev.vars` (local). Not needed in CI. |
 
-**Cloudflare Workers Builds reads `mise.toml`'s `[tools]` automatically** (which is how Node 22 gets picked up). It does **not** auto-activate `[env]`. To expose `[env]` to `npm run build`, the dashboard's **Build command** must be set to `mise install && mise exec -- npm run build` (rather than the default `npm run build`). With that change, mise activates during the build and the production `PUBLIC_TURNSTILE_SITE_KEY` from `mise.toml` reaches Astro.
+**Cloudflare Workers Builds reads `mise.toml`'s `[tools]` automatically** (which is how Node 24 gets picked up). It does **not** auto-activate `[env]`. To expose `[env]` to `npm run build`, the dashboard's **Build command** must be set to `mise install && mise exec -- npm run build` (rather than the default `npm run build`). With that change, mise activates during the build and the production `PUBLIC_TURNSTILE_SITE_KEY` from `mise.toml` reaches Astro.
 
 The split between mise and wrangler is by **layer**, not by convenience:
 
@@ -75,7 +75,7 @@ No variable appears in both files; each layer reads its own source; the only thi
 
 The local files (`mise.local.toml`, `.dev.vars`) are gitignored with committed `.example` siblings. `mise.ci.toml` is itself committed because its values are publicly documented Turnstile test keys.
 
-**CI uses `jdx/mise-action`** in `.github/workflows/build.yml`, which handles both the Node 22 install (from `mise.toml`) and the `MISE_ENV=ci` env-var export (from `mise.ci.toml`). CI doesn't need wrangler runtime secrets at all — smoke's POST assertions all exit before `getEnv()` is reached.
+**CI uses `jdx/mise-action`** in `.github/workflows/build.yml`, which handles both the Node 24 install (from `mise.toml`) and the `MISE_ENV=ci` env-var export (from `mise.ci.toml`). CI doesn't need wrangler runtime secrets at all — smoke's POST assertions all exit before `getEnv()` is reached.
 
 **Preview deploys share production runtime secrets.** Cloudflare Workers Builds deploys PR branches to per-branch URLs against the same worker, with the same `wrangler secret put` values as production. Subscriptions via a preview URL therefore land in the production Buttondown account. Acceptable for a personal site (preview URLs are `noindex`'d and traffic is tiny); `wrangler.jsonc` carries a commented scaffold showing how to isolate preview into its own environment via `[env.preview]` + `wrangler secret put --env preview` + a conditional Cloudflare Builds deploy command if the trade-off ever changes.
 

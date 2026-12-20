@@ -6,10 +6,10 @@ For the rendering model, deployment pipeline, CI, and quality gates, see [docs/A
 
 ## Prerequisites
 
-- [mise](https://mise.jdx.dev/) — Node 22 is pinned in `mise.toml`
+- [mise](https://mise.jdx.dev/) — Node 24 is pinned in `mise.toml`
 
 ```bash
-mise install   # installs Node 22
+mise install   # installs Node 24
 npm install
 ```
 

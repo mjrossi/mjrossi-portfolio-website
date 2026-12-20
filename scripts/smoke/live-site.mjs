@@ -417,9 +417,21 @@ function checkNewsletter(homeHtml, blog) {
   // replacing the block that used to sit below the last entry (finding 2.2).
   check('blog index: newsletter form present', /id="newsletter-form"/.test(blog.html));
   check('blog index: subscribe band, not the old block', /class="subscribe-line"/.test(blog.html));
+  // The band's widget waits for the reader to use the form. Rendered with the
+  // page, a drawn challenge pushes the whole post list down 73px mid-read. Both
+  // halves are needed: the loader told not to render, and the flag that tells
+  // newsletter.js to.
   check(
-    'blog index: Turnstile script tag',
-    /challenges\.cloudflare\.com\/turnstile\/v0\/api\.js/.test(blog.html),
+    'blog index: Turnstile script tag, set not to render on load',
+    /<script[^>]+src="https:\/\/challenges\.cloudflare\.com\/turnstile\/v0\/api\.js\?render=explicit"/.test(
+      blog.html,
+    ),
+    'missing, or renders with the page again — a drawn challenge shifts the post list',
+  );
+  check(
+    'blog index: the band asks newsletter.js to render Turnstile',
+    /<aside[^>]+data-turnstile-on-use/.test(blog.html),
+    'nothing renders the widget, so no signup on /blog can succeed',
   );
   // The band sits ABOVE the first entry — that placement is the whole argument
   // for it (always in view however long the archive gets), so it is worth

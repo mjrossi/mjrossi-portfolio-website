@@ -20,34 +20,73 @@
   const emailInput = form.querySelector('input[name=email]');
   const hpInput = form.querySelector('input[name=company]');
 
+  // The index band's widget is rendered here, on first use; a post's card
+  // renders itself. Subscribe.astro sets the attribute and says why.
+  const widget = root.querySelector('.cf-turnstile');
+  let rendered = !root.hasAttribute?.('data-turnstile-on-use');
+
+  function renderWidget() {
+    if (rendered || !widget || !window.turnstile) return;
+    rendered = true;
+    const { sitekey, theme, size, appearance } = widget.dataset;
+    window.turnstile.render(widget, { sitekey, theme, size, appearance });
+  }
+
+  form.addEventListener('focusin', renderWidget);
+
+  // A reader with autofill can submit before the check finishes. Resolves to ''
+  // once a challenge is showing, the loader has failed, or 10s pass.
+  async function waitForToken() {
+    const deadline = Date.now() + 10_000;
+    for (;;) {
+      renderWidget();
+      const token = rendered ? window.turnstile?.getResponse?.() : '';
+      if (token) return token;
+      const challengeShown = widget?.offsetHeight > 0;
+      const loaderFailed = !window.turnstile && document.readyState === 'complete';
+      if (challengeShown || loaderFailed || Date.now() > deadline) return '';
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+  }
+
   // Text and nodes, so the fallback can carry a link; never parsed as HTML.
-  function showError(...parts) {
+  function showMessage(...parts) {
     msg.replaceChildren(...parts);
     msg.classList.add('is-error');
-    window.turnstile?.reset?.();
     btn.disabled = false;
+  }
+
+  // For errors after a token was sent: tokens are single-use, so get a new one.
+  function showError(...parts) {
+    showMessage(...parts);
+    window.turnstile?.reset?.();
   }
 
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
     const email = emailInput.value.trim();
     const company = hpInput.value;
-    const turnstileToken = window.turnstile?.getResponse?.() ?? '';
 
     msg.classList.remove('is-error');
     msg.textContent = '';
 
     if (!email) {
-      showError('Please enter your email.');
-      return;
-    }
-    if (!turnstileToken) {
-      showError('Please complete the spam check.');
+      showMessage('Please enter your email.');
       return;
     }
 
     btn.disabled = true;
     msg.textContent = 'Subscribing…';
+
+    const turnstileToken = await waitForToken();
+    if (!turnstileToken) {
+      showMessage(
+        window.turnstile
+          ? 'Please complete the spam check.'
+          : "Couldn't reach the spam-check service. Try again shortly.",
+      );
+      return;
+    }
 
     try {
       const res = await fetch('/api/subscribe', {
